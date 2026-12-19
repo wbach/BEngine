@@ -8,8 +8,8 @@
 #include "GameEngine/Scene/Navigation/GridNavigation.h"
 #include "Tests/UT/EngineBasedTest.h"
 
-// using namespace GameEngine;
-// using namespace GameEngine::Components;
+using namespace GameEngine;
+using namespace GameEngine::Components;
 using namespace ::testing;
 
 struct NavigationManagerTests : public EngineBasedTest
@@ -85,65 +85,19 @@ struct NavigationManagerTests : public EngineBasedTest
         return result;
     }
 
-    void DumpGrid(const std::vector<vec3>& path = {}, std::optional<vec3> start = std::nullopt,
-                  std::optional<vec3> end = std::nullopt, const std::vector<std::pair<char, vec3>>& objects = {})
+    void AddWall(GridNavigation& grid, IdType obstacleId, int x, int z)
     {
-        auto gridNavigation = dynamic_cast<GridNavigation*>(sut_->GetNavigationProvider().get());
-        const auto& nodes   = gridNavigation->GetNodes();
-
-        const auto height   = gridNavigation->GetHeight();
-        const auto width    = gridNavigation->GetWidth();
-        const auto origin   = gridNavigation->GetOrigin();
-        const auto cellSize = gridNavigation->GetCellSize();
-
-        std::vector<std::string> display(height, std::string(width, '.'));
-
-        for (int z = 0; z < height; ++z)
-        {
-            for (int x = 0; x < width; ++x)
-            {
-                if (!nodes[z * width + x].IsWalkable())
-                    display[z][x] = '#';
-            }
-        }
-
-        auto worldToLocalIdx = [&](const vec3& p) -> std::pair<int, int>
-        {
-            int x = static_cast<int>(std::floor((p.x - origin.x) / cellSize));
-            int z = static_cast<int>(std::floor((p.z - origin.z) / cellSize));
-            return {x, z};
-        };
-
-        auto markPosition = [&](const vec3& p, char symbol)
-        {
-            auto [x, z] = worldToLocalIdx(p);
-
-            if (x >= 0 && x < width && z >= 0 && z < height)
-                display[z][x] = symbol;
-        };
-
-        for (const auto& p : path)
-            markPosition(p, '*');
-
-        for (const auto& [symbol, position] : objects)
-            markPosition(position, symbol);
-
-        if (start)
-            markPosition(*start, 'S');
-
-        if (end)
-            markPosition(*end, 'T');
-
-        std::string output =
-            "\n--- GRID VISUALIZATION ---\n"
-            ". = Walkable, # = Blocked, * = Path, S = Start, T = Target\n";
-
-        for (int z = height - 1; z >= 0; --z)
-            output += display[z] + "\n";
-
-        output += "--------------------------";
-
-        LOG_DEBUG << output;
+        grid.InObstacleCountInNode(obstacleId, x, z);
+    }
+    void AddHorizontalWall(GridNavigation& grid, IdType id, int z, int fromX, int toX)
+    {
+        for (int x = fromX; x <= toX; ++x)
+            AddWall(grid, id, x, z);
+    }
+    void AddVerticalWall(GridNavigation& grid, IdType id, int x, int fromZ, int toZ)
+    {
+        for (int z = fromZ; z <= toZ; ++z)
+            AddWall(grid, id, x, z);
     }
 
     NavigationManager* sut_{nullptr};
@@ -175,8 +129,8 @@ TEST_F(NavigationManagerTests, EnemyRayCastToPlayerPositionOnEmptyField)
     Update(Core::Time::Delta::zero());
 
     EXPECT_EQ(sut_->GetInitializedDynamicObjectsCount(), 2);
-    DumpGrid();
-    DumpGrid({}, enemyPosition, playerPosition);
+    LOG_DEBUG << sut_->GetNavigationProvider()->Dump();
+    LOG_DEBUG << sut_->GetNavigationProvider()->Dump({}, enemyPosition, playerPosition);
 
     // prevent self collisions
     INavigationProvider::IgnoredGameObjects ignoredList = {player->GetId(), enemy->GetId()};
@@ -226,11 +180,12 @@ TEST_F(NavigationManagerTests, ParallelPathfindingWhileDynamicObjectMoves)
                     std::vector<vec3> path;
                     if (workerIndex % 2 == 0)
                     {
-                        path = sut_->CalculatePath(*player, start, end);
+                        path = sut_->CalculatePath(*player, end);
                     }
                     else
                     {
-                        path = sut_->CalculatePath(start, end);
+                        float agentRadius = 1.f;
+                        path              = sut_->CalculatePath(agentRadius, start, end);
                     }
 
                     completedQueries.fetch_add(1, std::memory_order_relaxed);
@@ -260,11 +215,142 @@ TEST_F(NavigationManagerTests, ParallelPathfindingWhileDynamicObjectMoves)
         worker.join();
     }
 
-    DumpGrid({}, queries.front().first, queries.front().second, {{'P', playerPosition}});
+    LOG_DEBUG << sut_->GetNavigationProvider()->Dump({}, queries.front().first, queries.front().second, {{'P', playerPosition}});
 
     LOG_DEBUG << "Parallel queries: " << completedQueries.load() << ", non-empty paths: " << nonEmptyPaths.load();
 
     EXPECT_GT(completedQueries.load(), workerCount);
     EXPECT_GT(nonEmptyPaths.load(), 0);
     EXPECT_TRUE(sut_->IsProviderCreated());
+}
+
+TEST_F(NavigationManagerTests, CalculateFarthestPathOnEmptyField)
+{
+    const Physics::RigidbodyId physicsId = 300;
+    const vec3 playerPosition(0.f, 0.f, 0.f);
+
+    auto player = PrepareDynamicGameObject("Enemy", playerPosition, physicsId);
+    const BoundingBox bb(playerPosition, playerPosition + vec3(0.5f, 1.80f, 0.5f));
+    EXPECT_CALL(*GetPhysicsApiMock(), getBoundingBox(physicsId)).WillRepeatedly(Return(bb));
+    std::vector<std::pair<Physics::RigidbodyId, vec3>> physicsObjects = {{physicsId, playerPosition}};
+
+    EXPECT_CALL(*GetPhysicsApiMock(), getObjectsInBox(_, _))
+        .WillRepeatedly(Invoke([&](const vec3& center, const vec3& halfExtents)
+                               { return GetObjectsInBoxMock(center, halfExtents, physicsObjects); }));
+
+    Update(Core::Time::Delta::zero());
+    auto path = sut_->CalculateFarthestPath(*player);
+
+    LOG_DEBUG << sut_->GetNavigationProvider()->Dump(path, playerPosition,
+                                                     path.empty() ? std::nullopt : std::optional<vec3>(path.back()));
+    ASSERT_FALSE(path.empty()) << "Expected a valid escape path on an empty field";
+    EXPECT_GT(glm::distance(path.back(), playerPosition), 0.5f);
+    auto provider = dynamic_cast<GridNavigation*>(sut_->GetNavigationProvider().get());
+    ASSERT_NE(provider, nullptr);
+
+    for (const auto& point : path)
+    {
+        EXPECT_TRUE(provider->IsWalkable(point, {player->GetId()})) << "Path contains an unwalkable point: " << point;
+    }
+}
+
+TEST_F(NavigationManagerTests, CalculateFarthestPathInComplexMaze)
+{
+    constexpr Physics::RigidbodyId playerPhysicsId = 300;
+    constexpr IdType wallId                        = 999999;
+
+    auto* player = PrepareDynamicGameObject("MazeEnemy", vec3(0.f), playerPhysicsId);
+
+    vec3 playerPosition(0.f);
+
+    auto makeBb = [](const vec3& p) { return BoundingBox(p, p + vec3(0.5f, 1.80f, 0.5f)); };
+
+    EXPECT_CALL(*GetPhysicsApiMock(), getBoundingBox(playerPhysicsId))
+        .WillRepeatedly(Invoke([&](const Physics::RigidbodyId&) { return makeBb(playerPosition); }));
+
+    std::vector<std::pair<Physics::RigidbodyId, vec3>> physicsObjects = {{playerPhysicsId, playerPosition}};
+
+    EXPECT_CALL(*GetPhysicsApiMock(), getObjectsInBox(_, _))
+        .WillRepeatedly(Invoke([&](const vec3& center, const vec3& halfExtents)
+                               { return GetObjectsInBoxMock(center, halfExtents, physicsObjects); }));
+
+    Update(Core::Time::Delta::zero());
+
+    auto grid = dynamic_cast<GridNavigation*>(sut_->GetNavigationProvider().get());
+
+    ASSERT_NE(grid, nullptr);
+
+    const int width  = grid->GetWidth();
+    const int height = grid->GetHeight();
+
+    ASSERT_GT(width, 10);
+    ASSERT_GT(height, 10);
+
+    const vec3 origin    = grid->GetOrigin();
+    const float cellSize = grid->GetCellSize();
+
+    // NPC starts in the lower-left area of the grid.
+    constexpr int startX = 2;
+    constexpr int startZ = 2;
+
+    playerPosition = vec3(origin.x + (startX + 0.5f) * cellSize, 0.f, origin.z + (startZ + 0.5f) * cellSize);
+
+    player->SetWorldPosition(playerPosition);
+    physicsObjects[0].second = playerPosition;
+
+    Update(Core::Time::Delta::zero());
+
+    // Add horizontal walls with alternating openings.
+    auto addHorizontalWall = [&](int z, int openingX)
+    {
+        for (int x = 1; x < width - 1; ++x)
+        {
+            if (x == openingX)
+                continue;
+
+            grid->InObstacleCountInNode(wallId, x, z);
+        }
+    };
+
+    // Add vertical walls with alternating openings.
+    auto addVerticalWall = [&](int x, int openingZ)
+    {
+        for (int z = 1; z < height - 1; ++z)
+        {
+            if (z == openingZ)
+                continue;
+
+            grid->InObstacleCountInNode(wallId, x, z);
+        }
+    };
+
+    // Horizontal barriers force the NPC to alternate sides.
+    for (int z = 5, wallIndex = 0; z < height - 2; z += 4, ++wallIndex)
+    {
+        const int openingX = wallIndex % 2 == 0 ? width - 2 : 1;
+
+        addHorizontalWall(z, openingX);
+    }
+
+    // Additional vertical barriers make the route less direct.
+    for (int x = 6, wallIndex = 0; x < width - 2; x += 7, ++wallIndex)
+    {
+        const int openingZ = wallIndex % 2 == 0 ? height - 2 : 2;
+
+        addVerticalWall(x, openingZ);
+    }
+
+    LOG_DEBUG << sut_->GetNavigationProvider()->Dump({}, playerPosition);
+
+    const auto path = sut_->CalculateFarthestPath(*player);
+    LOG_DEBUG << sut_->GetNavigationProvider()->Dump(path, playerPosition,
+                                                     path.empty() ? std::nullopt : std::optional<vec3>(path.back()));
+
+    ASSERT_FALSE(path.empty()) << "CalculateFarthestPath returned an empty path in the maze.";
+    EXPECT_GT(path.size(), 2) << "Expected a non-trivial escape path.";
+    EXPECT_GT(glm::distance(path.front(), playerPosition), 0.01f);
+    EXPECT_GT(glm::distance(path.back(), playerPosition), cellSize * 5.f);
+
+    LOG_DEBUG << "Maze path size: " << path.size();
+    LOG_DEBUG << "Maze escape target: " << path.back();
 }

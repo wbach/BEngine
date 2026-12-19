@@ -15,42 +15,29 @@ PanicState::PanicState(ReactionStateContext& reactionStateContext)
 }
 void PanicState::onEnter()
 {
-    const auto& currentPosition = reactionStateContext.gameObject.GetWorldTransform().GetPosition();
-
     auto& currentPath = reactionStateContext.currentPath;
-    currentPath.clear();
-
-    constexpr int maxAttempts      = 100;
-    constexpr float escapeDistance = 100.0f;
-
-    for (int attempt = 0; attempt < maxAttempts; ++attempt)
+    currentPath = reactionStateContext.navigationManager.CalculateFarthestPath(reactionStateContext.gameObject);
+    
+    if (currentPath.empty())
     {
-        const float angle = getRandomFloat(0.0f, 2.0f * glm::pi<float>());
-
-        vec3 direction{std::cos(angle), 0.0f, std::sin(angle)};
-        targetPosition = currentPosition + direction * escapeDistance;
-
-        currentPath = reactionStateContext.navigationManager.CalculatePath(currentPosition, *targetPosition);
-
-        if (not currentPath.empty())
-        {
-            LOG_DEBUG << "[" << reactionStateContext.gameObject.GetName() << "] Panic escape path found after " << attempt + 1
-                      << " attempts. Target : " << *targetPosition;
-
-            auto onFailure = [&, goName = reactionStateContext.gameObject.GetName(), pos = targetPosition]()
-            {
-                LOG_WARN << "[" << goName << "] Can not reach target position: " << pos << " resend PanicEvent";
-                reactionStateContext.controller.pushEventToQueue(PanicEvent{});
-            };
-
-            reactionStateContext.controller.pushEventToQueue(
-                MoveToTarget{.target = *targetPosition, .moveType = AIMoveType::SPRINT, .onFailure = onFailure});
-            return;
-        }
+        targetPosition.reset();
+        LOG_DEBUG << "[" << reactionStateContext.gameObject.GetName() << "] Panic: unable to find escape path";
+        //const auto& currentPosition = reactionStateContext.gameObject.GetWorldTransform().GetPosition();
+        //LOG_DEBUG << reactionStateContext.navigationManager.GetNavigationProvider()->Dump(currentPath, currentPosition);
+        return;
     }
 
-    targetPosition.reset();
-    LOG_DEBUG << "[" << reactionStateContext.gameObject.GetName() << "] Panic: unable to find escape path";
+    targetPosition = currentPath.back();
+
+    LOG_DEBUG << "[" << reactionStateContext.gameObject.GetName() << "] Panic escape target: " << *targetPosition;
+    auto onFailure = [&, goName = reactionStateContext.gameObject.GetName()]()
+    {
+        LOG_WARN << "[" << goName << "] Panic movement failed. Resending PanicEvent";
+        reactionStateContext.controller.pushEventToQueue(PanicEvent{});
+    };
+
+    reactionStateContext.controller.pushEventToQueue(
+        MoveToTarget{.target = *targetPosition, .moveType = AIMoveType::SPRINT, .onFailure = onFailure});
 }
 void PanicState::update(float)
 {

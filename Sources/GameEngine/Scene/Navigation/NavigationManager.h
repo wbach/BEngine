@@ -23,8 +23,9 @@ public:
     void CaptureWorldState();
     void Update();
     void Update(const SceneNotifEvent&);
-    std::vector<vec3> CalculatePath(const vec3&, const vec3&);
-    std::vector<vec3> CalculatePath(const GameObject&, const vec3&, const vec3&);
+    std::vector<vec3> CalculatePath(float, const vec3&, const vec3&);
+    std::vector<vec3> CalculatePath(const GameObject&, const vec3&);
+    std::vector<vec3> CalculateFarthestPath(const GameObject&);
     std::shared_ptr<INavigationProvider> GetNavigationProvider() const;
 
     void ReCreateProvider();

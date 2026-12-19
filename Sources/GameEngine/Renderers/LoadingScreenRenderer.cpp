@@ -49,9 +49,7 @@ void LoadingScreenRenderer::render()
     renderQuad(backgroundBufferId_, backgroundTexture.GetGraphicsObjectId());
     renderQuad(circleBufferId_, circleTexture.GetGraphicsObjectId());
     graphicsApi_.DisableBlend();
-    shader_.Stop();
     timer_.EndFrame();
-    graphicsApi_.EndFrame();
 }
 
 void LoadingScreenRenderer::reloadShaders()

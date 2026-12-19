@@ -78,7 +78,6 @@ void IntroRenderer::RenderThis()
 
     graphicsApi_.RenderProcedural(6);
     shader_.Stop();
-    graphicsApi_.EndFrame();
 }
 void IntroRenderer::CleanUp()
 {

@@ -186,7 +186,7 @@ void AIStateBase::startMoveTo(const MoveToTarget& event)
     }
     else
     {
-        context_.currentPath = navManager.CalculatePath(context_.gameObject, startPos, targetPosition);
+        context_.currentPath = navManager.CalculatePath(context_.gameObject, targetPosition);
     }
 
     if (context_.currentPath.empty())

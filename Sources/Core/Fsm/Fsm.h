@@ -159,7 +159,7 @@ public:
     {
         //#ifdef NOREALTIME_LOG_ENABLED
         LOG_DEBUG << "[" << name << "] "
-                  << "Handle event : " << typeName<Event>();
+                  << "Handle event : " << typeName<Event>() << " in state : " << getCurrentStateName();
         //#endif
         auto passEventToState = [&machine, &event](auto statePtr)
         {

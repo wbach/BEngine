@@ -14,6 +14,7 @@
 #include "GameEngine/Objects/GameObject.h"
 #include "GameEngine/Objects/Layer.h"
 #include "GameEngine/Physics/IPhysicsApi.h"
+#include "GameEngine/Components/Physics/CapsuleShape.h"
 #include "GameEngine/Resources/Models/BoundingBox.h"
 #include "GameEngine/Scene/Navigation/GridNavigation.h"
 #include "Logger/Log.h"
@@ -34,15 +35,30 @@ std::shared_ptr<INavigationProvider> NavigationManager::GetNavigationProvider() 
     std::lock_guard lock(providerMutex);
     return navigationProvider;
 }
-std::vector<vec3> NavigationManager::CalculatePath(const vec3& start, const vec3& end)
+std::vector<vec3> NavigationManager::CalculatePath(float agentRadius, const vec3& start, const vec3& end)
 {
     auto provider = GetNavigationProvider();
-    return provider ? provider->CalculatePath(start, end) : std::vector<vec3>{};
+    return provider ? provider->CalculatePath(agentRadius, start, end) : std::vector<vec3>{};
 }
-std::vector<vec3> NavigationManager::CalculatePath(const GameObject& gameObject, const vec3& start, const vec3& end)
+std::vector<vec3> NavigationManager::CalculatePath(const GameObject& gameObject, const vec3& end)
 {
-    auto provider = GetNavigationProvider();
-    return provider ? provider->CalculatePath(start, end, {gameObject.GetId()}) : std::vector<vec3>{};
+    auto provider     = GetNavigationProvider();
+    float agentRadius = 0.f;
+    const auto& start = gameObject.GetWorldTransform().GetPosition();
+    return provider ? provider->CalculatePath(agentRadius, start, end, {gameObject.GetId()}) : std::vector<vec3>{};
+}
+std::vector<vec3> NavigationManager::CalculateFarthestPath(const GameObject& gameObject)
+{
+    auto provider     = GetNavigationProvider();
+    float agentRadius = 0.0f;
+    if (auto shape = gameObject.GetComponent<Components::CapsuleShape>())
+    {
+      //  agentRadius = shape->GetRadius();
+    }
+    
+    LOG_DEBUG << "agentRadius : " << agentRadius;
+    const auto& start = gameObject.GetWorldTransform().GetPosition();
+    return provider ? provider->CalculateFarthestPath(agentRadius, start, {gameObject.GetId()}) : std::vector<vec3>{};
 }
 void NavigationManager::Update(const SceneNotifEvent& event)
 {
@@ -192,7 +208,7 @@ void NavigationManager::ReCreateProvider()
     vec3 terrainScale = terrainObj->GetWorldTransform().GetScale();
     vec3 terrainPos   = terrainObj->GetWorldTransform().GetPosition();
 
-    float cellSize = 0.5f;  // 1.f;  // 0.3f;
+    float cellSize = 0.125f;  // 1.f;  // 0.3f;
     int w          = static_cast<int>(terrainScale.x / cellSize);
     int h          = static_cast<int>(terrainScale.z / cellSize);
     vec3 origin    = terrainPos - (terrainScale * 0.5f);

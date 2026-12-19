@@ -124,64 +124,12 @@ protected:
         return model;
     }
 
-    void DumpGrid(const std::vector<vec3>& path = {}, vec3 start = {0, 0, 0}, vec3 end = {0, 0, 0})
-    {
-        const auto& nodes = sut->GetNodes();
-
-        std::vector<std::string> display(height, std::string(width, '.'));
-
-        for (int y = 0; y < height; ++y)
-        {
-            for (int x = 0; x < width; ++x)
-            {
-                if (!nodes[y * width + x].IsWalkable())
-                {
-                    display[y][x] = '#';
-                }
-            }
-        }
-
-        auto worldToLocalIdx = [&](const vec3& p) -> std::pair<int, int>
-        {
-            int x = static_cast<int>(std::floor((p.x - origin.x) / cellSize));
-            int z = static_cast<int>(std::floor((p.z - origin.z) / cellSize));
-            return {x, z};
-        };
-
-        for (const auto& p : path)
-        {
-            auto [x, z] = worldToLocalIdx(p);
-            if (x >= 0 && x < width && z >= 0 && z < height)
-            {
-                display[z][x] = '*';
-            }
-        }
-
-        auto [sx, sz] = worldToLocalIdx(start);
-        if (sx >= 0 && sx < width && sz >= 0 && sz < height)
-            display[sz][sx] = 'S';
-
-        auto [ex, ez] = worldToLocalIdx(end);
-        if (ex >= 0 && ex < width && ez >= 0 && ez < height)
-            display[ez][ex] = 'E';
-
-        std::string output =
-            "\n--- GRID VISUALIZATION (Origin: " + std::to_string(origin.x) + "," + std::to_string(origin.z) + ") ---\n";
-
-        for (int y = height - 1; y >= 0; --y)
-        {
-            output += display[y] + "\n";
-        }
-        output += "--------------------------";
-
-        LOG_DEBUG << output;
-    }
-
 protected:
     GraphicsApi::GraphicsApiMock graphicsApi;
-    int width      = 10;
-    int height     = 10;
-    float cellSize = 1.0f;
+    int width         = 10;
+    int height        = 10;
+    float cellSize    = 1.0f;
+    float agentRadius = 0.f;
     vec3 origin{vec3(0)};
     std::unique_ptr<GridNavigation> sut;
 };
@@ -190,14 +138,14 @@ TEST_F(GridNavigationTest, WorldToGridConversion)
 {
     createSut();
     vec3 pos(5.5f, 0.0f, 5.5f);
-    auto path = sut->CalculatePath(pos, pos);
+    auto path = sut->CalculatePath(agentRadius, pos, pos);
     EXPECT_TRUE(path.empty() || path.size() == 1);
 }
 
 TEST_F(GridNavigationTest, OutOfBoundsReturnsEmpty)
 {
     createSut();
-    auto path = sut->CalculatePath({1.0f, 0.0f, 1.0f}, {50.0f, 0.0f, 50.0f});
+    auto path = sut->CalculatePath(agentRadius, {1.0f, 0.0f, 1.0f}, {50.0f, 0.0f, 50.0f});
     EXPECT_TRUE(path.empty());
 }
 
@@ -207,9 +155,9 @@ TEST_F(GridNavigationTest, SimpleStraightPath)
     vec3 start(0.5f, 0.0f, 0.5f);
     vec3 end(0.5f, 0.0f, 3.5f);
 
-    auto path = sut->CalculatePath(start, end);
+    auto path = sut->CalculatePath(agentRadius, start, end);
 
-    DumpGrid(path, start, end);
+    LOG_DEBUG << sut->Dump(path, start, end);
 
     ASSERT_FALSE(path.empty());
     EXPECT_NEAR(path.back().z, 3.5f, 0.1f);
@@ -226,9 +174,9 @@ TEST_F(GridNavigationTest, ObstacleAvoidance)
     glm::vec3 start(0.5f, 0.0f, 1.5f);
     glm::vec3 end(2.5f, 0.0f, 1.5f);
 
-    auto path = sut->CalculatePath(start, end);
+    auto path = sut->CalculatePath(agentRadius, start, end);
 
-    DumpGrid(path, start, end);
+    LOG_DEBUG << sut->Dump(path, start, end);
     ASSERT_FALSE(path.empty());
 
     for (const auto& point : path)
@@ -247,9 +195,9 @@ TEST_F(GridNavigationTest, NoPathFound)
     glm::vec3 start(0.5f, 0.0f, 0.5f);
     glm::vec3 end(5.5f, 0.0f, 5.5f);
 
-    auto path = sut->CalculatePath(start, end);
+    auto path = sut->CalculatePath(agentRadius, start, end);
 
-    DumpGrid(path, start, end);
+    LOG_DEBUG << sut->Dump(path, start, end);
 
     EXPECT_TRUE(path.empty());
 }
@@ -270,9 +218,9 @@ TEST_F(GridNavigationTest, CustomPath)
         sut->InObstacleCountInNode(GAME_OBJECT_ID, x, 7);
     }
 
-    auto path = sut->CalculatePath(start, end);
+    auto path = sut->CalculatePath(agentRadius, start, end);
 
-    DumpGrid(path, start, end);
+    LOG_DEBUG << sut->Dump(path, start, end);
 
     ASSERT_FALSE(path.empty());
     EXPECT_NEAR(path.back().z, 3.5f, 0.1f);
@@ -287,7 +235,7 @@ TEST_F(GridNavigationTest, OffsetOriginMapping)
     const vec3 start(100.5f, 0.0f, 100.5f);  // Indeks [0,0]
     const vec3 end(103.5f, 0.0f, 103.5f);    // Indeks [3,3]
 
-    auto path = sut->CalculatePath(start, end);
+    auto path = sut->CalculatePath(agentRadius, start, end);
 
     ASSERT_FALSE(path.empty());
 
@@ -305,9 +253,9 @@ TEST_F(GridNavigationTest, OutOfBoundsWithOrigin)
 
     const vec3 start{-60.0f, 0, -60.0f};
     const vec3 end{-45.0f, 0, -45.0f};
-    auto path = sut->CalculatePath(start, end);
+    auto path = sut->CalculatePath(agentRadius, start, end);
 
-    DumpGrid(path, start, end);
+    LOG_DEBUG << sut->Dump(path, start, end);
 
     EXPECT_TRUE(path.empty());
 }
@@ -337,9 +285,9 @@ TEST_F(GridNavigationTest, MazeNavigationTest)
         sut->InObstacleCountInNode(GAME_OBJECT_ID, 15, y);
     }
 
-    auto path = sut->CalculatePath(startPos, endPos);
+    auto path = sut->CalculatePath(agentRadius, startPos, endPos);
 
-    DumpGrid(path, startPos, endPos);
+    LOG_DEBUG << sut->Dump(path, startPos, endPos);
 
     ASSERT_FALSE(path.empty()) << "Algorytm nie znalazł wyjścia z labiryntu!";
 
@@ -379,10 +327,10 @@ TEST_F(GridNavigationTest, BakeTerrainWithRealHeightMap)
     vec3 startPos(-5.0f, 0.0f, 0.0f);  // Po lewej (nisko)
     vec3 endPos(5.0f, 0.0f, 0.0f);     // Po prawej (wysoko)
 
-    auto path = sut->CalculatePath(startPos, endPos);
+    auto path = sut->CalculatePath(agentRadius, startPos, endPos);
 
     // Wizualizacja - powinniśmy zobaczyć pionową linię '#' na środku
-    DumpGrid(path, startPos, endPos);
+    LOG_DEBUG << sut->Dump(path, startPos, endPos);
 
     EXPECT_FALSE(path.empty()) << "NPC powinien wygenerować częściową ścieżkę do momentu napotkania ściany!";
 
@@ -412,9 +360,9 @@ TEST_F(GridNavigationTest, RampClimbTest)
     vec3 startPos(-8.5f, 0.0f, 0.0f);  // Nisko
     vec3 endPos(8.5f, 0.0f, 0.0f);     // Wysoko
 
-    auto path = sut->CalculatePath(startPos, endPos);
+    auto path = sut->CalculatePath(agentRadius, startPos, endPos);
 
-    DumpGrid(path, startPos, endPos);
+    LOG_DEBUG << sut->Dump(path, startPos, endPos);
 
     ASSERT_FALSE(path.empty());
 
@@ -448,18 +396,18 @@ TEST_F(GridNavigationTest, PathSmoothingTest)
         sut->InObstacleCountInNode(GAME_OBJECT_ID, 15, y);
     }
 
-    auto rawPath = sut->CalculatePath(startPos, endPos);
+    auto rawPath = sut->CalculatePath(agentRadius, startPos, endPos);
     ASSERT_FALSE(rawPath.empty());
 
     // Zachowujemy kopię raw path przed wygładzaniem.
     const auto rawPathBeforeSmoothing = rawPath;
 
-    auto smoothPath = sut->SmoothPath(rawPath);
+    auto smoothPath = sut->SmoothPath(rawPath, agentRadius);
 
     LOG_DEBUG << "Raw path nodes: " << rawPath.size();
     LOG_DEBUG << "Smoothed path nodes: " << smoothPath.size();
 
-    DumpGrid(smoothPath, startPos, endPos);
+    LOG_DEBUG << sut->Dump(smoothPath, startPos, endPos);
 
     ASSERT_FALSE(smoothPath.empty());
 
@@ -495,7 +443,7 @@ TEST_F(GridNavigationTest, RotatedObstacleOBB)
     glm::mat4 modelTransform = glm::rotate(glm::mat4(1.0f), angle, vec3(0, 1, 0));
 
     sut->AddObstacle(GAME_OBJECT_ID, model, modelTransform);
-    DumpGrid();
+    LOG_DEBUG << sut->Dump();
 
     EXPECT_FALSE(sut->IsWalkable(vec3(0.5f, 0.0f, -0.5f)));
     EXPECT_FALSE(sut->IsWalkable(vec3(-0.5f, 0.0f, 0.5f)));
@@ -516,7 +464,7 @@ TEST_F(GridNavigationTest, CompareAABBvsOBB)
     BoundingBox worldAABB = localBox.transformed(transform);
     sut->AddObstacle(GAME_OBJECT_ID, worldAABB);
     LOG_DEBUG << "\n--- SCENARIUSZ A: STARE AABB (Puchnące) ---";
-    DumpGrid();
+    LOG_DEBUG << sut->Dump();
     int aabbCount = 0;
     for (const auto& n : sut->GetNodes())
         if (!n.IsWalkable())
@@ -526,7 +474,7 @@ TEST_F(GridNavigationTest, CompareAABBvsOBB)
     auto model = createDummyModel({localBox});
     sut->AddObstacle(GAME_OBJECT_ID, model, transform);
     LOG_DEBUG << "\n--- SCENARIUSZ B: NOWE OBB (Precyzyjne) ---";
-    DumpGrid();
+    LOG_DEBUG << sut->Dump();
     int obbCount = 0;
     for (const auto& n : sut->GetNodes())
         if (!n.IsWalkable())
@@ -548,7 +496,7 @@ TEST_F(GridNavigationTest, OBBPaddingTest)
 
     sut->AddObstacle(GAME_OBJECT_ID, model, glm::mat4(1.0f), 1.0f);
 
-    DumpGrid();
+    LOG_DEBUG << sut->Dump();
 
     EXPECT_FALSE(sut->IsWalkable(vec3(0.0f, 0.0f, 0.9f))) << "Punkt w strefie marginesu powinien być zablokowany!";
 }
@@ -622,7 +570,7 @@ TEST_F(GridNavigationTest, CalculatePathWithExcludedObstacle)
     const int excludedIndex               = obstacleZ * width + obstacleX;
     const std::vector<int> excludeIndices = {excludedIndex};
 
-    const auto path = sut->CalculatePath(start, end, {GAME_OBJECT_ID});
+    const auto path = sut->CalculatePath(agentRadius, start, end, {GAME_OBJECT_ID});
 
     ASSERT_FALSE(path.empty()) << "Path should be found when the obstacle is excluded!";
 
@@ -651,7 +599,7 @@ TEST_F(GridNavigationTest, CalculatePathDoesNotIgnoreOtherObstacles)
     const int excludedIndex               = obstacleZ * width + excludedX;
     const std::vector<int> excludeIndices = {excludedIndex};
 
-    const auto path = sut->CalculatePath(start, end, {GAME_OBJECT_ID});
+    const auto path = sut->CalculatePath(agentRadius, start, end, {GAME_OBJECT_ID});
 
     ASSERT_FALSE(path.empty()) << "A* should find an alternative path around the non-excluded obstacle!";
 
@@ -708,7 +656,7 @@ TEST_F(GridNavigationTest, CalculatePathToUnwalkableTargetReturnsNearestWalkable
     const vec3 start(0.5f, 0.0f, 5.5f);
     const vec3 target(5.5f, 0.0f, 5.5f);
 
-    const auto path = sut->CalculatePath(start, target);
+    const auto path = sut->CalculatePath(agentRadius, start, target);
 
     ASSERT_FALSE(path.empty());
     EXPECT_NEAR(path.back().x, 4.5f, 0.1f);
