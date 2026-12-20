@@ -2422,16 +2422,20 @@ void MainFrame::MenuDebugCalulatePath(wxCommandEvent&)
                 path = canvas->GetScene().GetNavigationManager()->CalculateFarthestPath(sourceGameObject);
             }
 
+            auto& renderesManager = canvas->GetEngine().GetEngineContext().GetRenderersManager();
+            auto& debugRenderer   = renderesManager.GetDebugRenderer();
+            debugRenderer.ClearVisualiztedPaths();
+
             if (not path.empty())
             {
-                auto& renderesManager = canvas->GetEngine().GetEngineContext().GetRenderersManager();
-                auto& debugRenderer   = renderesManager.GetDebugRenderer();
-                debugRenderer.ClearVisualiztedPaths();
                 debugRenderer.AddPathToVisualization(std::move(path));
             }
             else
             {
                 LOG_WARN << "Clculate path is empty!";
+                wxLogMessage(
+                    "calculated path is empty "
+                    "try again");
             }
         }
     }
