@@ -379,6 +379,7 @@ DebugRenderer::DebugRenderer(Physics::IPhysicsApi& physicsApi, RendererContext& 
     , boundingBoxVisualizator_(rendererContext.graphicsApi_, threadSync)
     , rayVisualizator_(rendererContext.graphicsApi_, threadSync)
     , selectionViewer_(rendererContext.graphicsApi_, threadSync)
+    , navigationPathsViewer_(rendererContext.graphicsApi_, threadSync)
     , brushVisualization_(rendererContext.graphicsApi_, threadSync)
     , navMeshVisualization_(rendererContext.graphicsApi_, threadSync)
     , debugObjectShader_(rendererContext.graphicsApi_, GraphicsApi::ShaderProgramType::DebugObject)
@@ -411,6 +412,7 @@ void DebugRenderer::init()
     debugNormalShader_.Init();
     textureShader_.Init();
     selectionViewer_.Init();
+    navigationPathsViewer_.Init();
     brushVisualization_.Init();
 
     physicsVisualizator_.SetMeshCreationFunction(
@@ -433,6 +435,21 @@ void DebugRenderer::init()
 
             auto lineMesh = CreateTerrainBrushCircle(brushPos, brushRadius, 12, vec4(1, 0, 0, 1.f));
             result        = appendLineMesh(result, lineMesh);
+            return result;
+        });
+
+    navigationPathsViewer_.SetMeshCreationFunction(
+        [&]() -> const GraphicsApi::LineMesh&
+        {
+            static GraphicsApi::LineMesh result;
+            result.positions_.clear();
+            result.colors_.clear();
+
+            for (auto& p : pathsToVisualization)
+            {
+                auto lineMesh = CreateLineMeshFromPath(p);
+                result        = appendLineMesh(result, lineMesh);
+            }
             return result;
         });
 
@@ -657,6 +674,7 @@ void DebugRenderer::reloadShaders()
     rayVisualizator_.ReloadShader();
     debugNormalShader_.Reload();
     selectionViewer_.ReloadShader();
+    navigationPathsViewer_.ReloadShader();
     brushVisualization_.ReloadShader();
 }
 
@@ -681,6 +699,9 @@ void DebugRenderer::render()
                 break;
             case RenderState::ViewSelection:
                 selectionViewer_.Render();
+                break;
+            case RenderState::ViewNavigationPaths:
+                navigationPathsViewer_.Render();
                 break;
             case RenderState::BrushVisualization:
                 brushVisualization_.Render();
@@ -1039,6 +1060,7 @@ void DebugRenderer::cleanUp()
     boundingBoxVisualizator_.Cleanup();
     rayVisualizator_.Cleanup();
     selectionViewer_.Cleanup();
+    navigationPathsViewer_.Cleanup();
     brushVisualization_.Cleanup();
 
     debugObjectShader_.Clear();
@@ -1086,5 +1108,15 @@ void DebugRenderer::VisualizationNavMesh(const NavigationManager* nav)
     LOG_DEBUG << "IsNav=" << Utils::BoolToString(nav != nullptr);
     navigationManager = nav;
     AddState(RenderState::NavMesh);
+}
+void DebugRenderer::AddPathToVisualization(std::vector<vec3> p)
+{
+    pathsToVisualization.push_back(std::move(p));
+    AddState(RenderState::ViewNavigationPaths);
+}
+void DebugRenderer::ClearVisualiztedPaths()
+{
+    pathsToVisualization.clear();
+    RemoveState(RenderState::ViewNavigationPaths);
 }
 }  // namespace GameEngine

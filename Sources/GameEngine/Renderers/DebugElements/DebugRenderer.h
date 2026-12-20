@@ -88,6 +88,7 @@ public:
         Normals,
         BoundingBox,
         ViewSelection,
+        ViewNavigationPaths,
         BrushVisualization,
         NavMesh,
         Ray
@@ -121,6 +122,8 @@ public:
     void ViewSelection(GameObject&);
     void VisualizationBrush(const vec3&, float);
     void VisualizationNavMesh(const NavigationManager*);
+    void AddPathToVisualization(std::vector<vec3>);
+    void ClearVisualiztedPaths();
 
 private:
     void CreateDebugObjects();
@@ -140,6 +143,7 @@ private:
     LineMeshVisualizator boundingBoxVisualizator_;
     LineMeshVisualizator rayVisualizator_;
     LineMeshVisualizator selectionViewer_;
+    LineMeshVisualizator navigationPathsViewer_;
     LineMeshVisualizator brushVisualization_;
     LineMeshVisualizator navMeshVisualization_;
 
@@ -170,6 +174,7 @@ private:
     float brushRadius{0.f};
     GameObject* objectSelection{nullptr};
     const NavigationManager* navigationManager{nullptr};
+    std::vector<std::vector<vec3>> pathsToVisualization;
 };
 
 }  // namespace GameEngine

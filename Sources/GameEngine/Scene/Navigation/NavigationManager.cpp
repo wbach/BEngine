@@ -7,6 +7,7 @@
 #include <memory>
 #include <mutex>
 
+#include "GameEngine/Components/Physics/CapsuleShape.h"
 #include "GameEngine/Components/Physics/Rigidbody.h"
 #include "GameEngine/Components/Physics/Terrain/TerrainHeightGetter.h"
 #include "GameEngine/Components/Renderer/Entity/RendererComponent.hpp"
@@ -14,7 +15,6 @@
 #include "GameEngine/Objects/GameObject.h"
 #include "GameEngine/Objects/Layer.h"
 #include "GameEngine/Physics/IPhysicsApi.h"
-#include "GameEngine/Components/Physics/CapsuleShape.h"
 #include "GameEngine/Resources/Models/BoundingBox.h"
 #include "GameEngine/Scene/Navigation/GridNavigation.h"
 #include "Logger/Log.h"
@@ -44,6 +44,12 @@ std::vector<vec3> NavigationManager::CalculatePath(const GameObject& gameObject,
 {
     auto provider     = GetNavigationProvider();
     float agentRadius = 0.f;
+    if (auto shape = gameObject.GetComponent<Components::CapsuleShape>())
+    {
+        agentRadius = shape->GetRadius();
+    }
+
+    LOG_DEBUG << "agentRadius : " << agentRadius;
     const auto& start = gameObject.GetWorldTransform().GetPosition();
     return provider ? provider->CalculatePath(agentRadius, start, end, {gameObject.GetId()}) : std::vector<vec3>{};
 }
@@ -53,9 +59,9 @@ std::vector<vec3> NavigationManager::CalculateFarthestPath(const GameObject& gam
     float agentRadius = 0.0f;
     if (auto shape = gameObject.GetComponent<Components::CapsuleShape>())
     {
-      //  agentRadius = shape->GetRadius();
+        agentRadius = shape->GetRadius();
     }
-    
+
     LOG_DEBUG << "agentRadius : " << agentRadius;
     const auto& start = gameObject.GetWorldTransform().GetPosition();
     return provider ? provider->CalculateFarthestPath(agentRadius, start, {gameObject.GetId()}) : std::vector<vec3>{};

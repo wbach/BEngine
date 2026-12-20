@@ -2400,19 +2400,38 @@ void MainFrame::MenuDebugCalulatePath(wxCommandEvent&)
             auto iter2 = std::find_if(gameObjects.begin(), gameObjects.end(),
                                       [&endVal](const auto& pair) { return pair.second->GetName() == endVal; });
 
+            const auto& sourceGameObject = (*iter)->GetParentGameObject();
+            auto selectedGo              = GetSelectedGameObject();
+            if (not selectedGo or selectedGo->GetId() != sourceGameObject.GetId())
+            {
+                gameObjectsView->SelectItemWhenGameObjectBecomeAvaiable(sourceGameObject.GetId());
+                LookAtGameObject(sourceGameObject.GetId());
+            }
+
+            std::vector<vec3> path;
             if (iter2 != gameObjects.end())
             {
-                const auto& parent = (*iter)->GetParentGameObject();
-                gameObjectsView->SelectItemWhenGameObjectBecomeAvaiable(parent.GetId());
-                LookAtGameObject(parent.GetId());
-                LOG_DEBUG << (**iter).GetParentGameObject().GetName() << " => MoveToTarget : " << *iter2->second;
-                (*iter)->pushEventToQueue(GameEngine::Components::MoveToTarget{.target = iter2->second});
+                auto& targetGameObject = *iter2->second;
+                path                   = canvas->GetScene().GetNavigationManager()->CalculatePath(
+                    sourceGameObject, targetGameObject.GetWorldTransform().GetPosition());
+                LOG_DEBUG << sourceGameObject.GetName() << " => MoveToTarget : " << targetGameObject;
+            }
+            else
+            {
+                LOG_DEBUG << sourceGameObject.GetName() << " => CalculateFarthestPath";
+                path = canvas->GetScene().GetNavigationManager()->CalculateFarthestPath(sourceGameObject);
+            }
 
-                //     auto currentPath = canvas->GetScene().GetNavigationManager().CalculatePath(
-                // context_.gameObject,
-                // startPos,
-                // targetPosition
-                //);
+            if (not path.empty())
+            {
+                auto& renderesManager = canvas->GetEngine().GetEngineContext().GetRenderersManager();
+                auto& debugRenderer   = renderesManager.GetDebugRenderer();
+                debugRenderer.ClearVisualiztedPaths();
+                debugRenderer.AddPathToVisualization(std::move(path));
+            }
+            else
+            {
+                LOG_WARN << "Clculate path is empty!";
             }
         }
     }

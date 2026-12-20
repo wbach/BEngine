@@ -79,7 +79,9 @@ private:
         {
             if (fCost != other.fCost)
                 return fCost > other.fCost;
-            return hCost > other.hCost;
+            if (hCost != other.hCost)
+                return hCost > other.hCost;
+            return index > other.index;
         }
     };
 
@@ -89,6 +91,11 @@ private:
         std::vector<OpenNode> openHeapBuffer;
         uint32_t searchGeneration{0};
     };
+
+    struct SearchWorkspaceLease;
+    class Pathfinder;
+    class NearestWalkableCellSearch;
+    class PathSmoother;
 
     vec2ui WorldToGrid(const vec3&) const;
     int FindNearestWalkableIndex(int targetIdx, int startIdx, float agentRadius,
@@ -100,6 +107,10 @@ private:
                                 const IgnoredGameObjects& ignoredGameObjects = {}) const;
     void AddObstacleToNodeUnlocked(IdType gameObjectId, int x, int y);
     void AddObstacleToNodeIndexUnlocked(IdType gameObjectId, int idx);
+    std::vector<std::optional<float>> SampleTerrainHeights(const TerrainHeightGetter&) const;
+    void ApplyTerrainHeights(IdType, const std::vector<std::optional<float>>&, float maxSlope);
+    void UpdateTerrainCell(IdType, int x, int y, const std::optional<float>& sampledHeight, float maxSlope);
+    void MarkSlopeBoundary(IdType, int currentIndex, int previousIndex, float maxSlope);
 
 private:
     std::vector<NavNode> nodes;
