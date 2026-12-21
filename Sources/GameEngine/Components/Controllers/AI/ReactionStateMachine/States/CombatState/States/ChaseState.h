@@ -24,6 +24,7 @@ public:
 
     void onEnter();
     void onEnter(const TargetOutOfRange&);
+    void update(const TargetOutOfRange&);
     void update(float);
 
 private:

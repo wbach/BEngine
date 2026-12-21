@@ -58,6 +58,16 @@ void ChaseState::onEnter(const TargetOutOfRange& event)
         resetProgressTracking(calculateDistance());
 }
 
+void ChaseState::update(const TargetOutOfRange& event)
+{
+    LOG_DEBUG << "ChaseState: TargetOutOfRange event received. Target: " << (event.target ? event.target->GetName() : "null");
+
+    target = event.target;
+
+    if (target)
+        resetProgressTracking(calculateDistance());
+}
+
 void ChaseState::update(float deltaTime)
 {
     if (not target)
