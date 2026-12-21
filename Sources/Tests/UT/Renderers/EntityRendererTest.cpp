@@ -125,7 +125,7 @@ struct EntityRendererShould : public EngineBasedTest
 
         auto entity = scene->CreateGameObject(name);
         entity->AddComponent<Components::RendererComponent>().AddModel("Meshes/sphere.obj");
-        entity->AddComponent<Animator>();
+       // entity->AddComponent<Animator>();
         entity->AddComponent<MeshShape>();
         entity->AddComponent<Rigidbody>();
         auto entityPtr = entity.get();
@@ -175,8 +175,15 @@ TEST_F(EntityRendererShould, RenderSingleObject)
 {
     scene->Start();
     auto go = AddGameObject();
+    const vec3 objectWorldPos = vec3(10);
     go->SetWorldPosition(vec3(10));
+
+    auto camera = scene->GetCameraManager().GetMainCamera();
+    camera->SetPosition(vec3(0));
+    camera->LookAt(objectWorldPos);
+
     scene->FullUpdate(Core::Time::Ms(100));  // Apply object addition etc
+
     EXPECT_CALL(*graphicsApi, CreateMesh(_, _)).WillRepeatedly(Return(GraphicsApi::ID(IdPool.getId())));
     LoadAllGpuTask();
 
