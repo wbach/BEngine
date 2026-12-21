@@ -8,6 +8,7 @@
 #include "ConfigurationParams/RendererParams/RendererParams.h"
 #include "ConfigurationParams/SoundParams/SoundParams.h"
 #include "ConfigurationParams/WindowParams/WindowParams.h"
+#include "ConfigurationParams/GameplayParams/GameplayParams.h"
 #include "LoD.h"
 
 namespace GameEngine
@@ -75,6 +76,7 @@ struct ENGINE_API GlobalConfiguration
     Params::Sound sound;
     Params::Window window;
     Params::Renderer renderer;
+    Params::Gameplay gameplay;
     Params::DebugParams debugParams;
     bool useBinaryLoading = false;
 };

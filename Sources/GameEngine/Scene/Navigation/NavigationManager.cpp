@@ -1,6 +1,7 @@
 #include "NavigationManager.h"
 
 #include <Containers/Variant.h>
+#include <Logger/Log.h>
 
 #include <algorithm>
 #include <limits>
@@ -12,12 +13,12 @@
 #include "GameEngine/Components/Physics/Terrain/TerrainHeightGetter.h"
 #include "GameEngine/Components/Renderer/Entity/RendererComponent.hpp"
 #include "GameEngine/Components/Renderer/Terrain/TerrainRendererComponent.h"
+#include "GameEngine/Engine/Configuration.h"
 #include "GameEngine/Objects/GameObject.h"
 #include "GameEngine/Objects/Layer.h"
 #include "GameEngine/Physics/IPhysicsApi.h"
 #include "GameEngine/Resources/Models/BoundingBox.h"
 #include "GameEngine/Scene/Navigation/GridNavigation.h"
-#include "Logger/Log.h"
 
 namespace GameEngine
 {
@@ -29,6 +30,15 @@ const float defaultAgentRadius = 0.4f;
 NavigationManager::NavigationManager(Physics::IPhysicsApi& physicsApi)
     : physicsApi(physicsApi)
 {
+    EngineConf.gameplay.navigationGridCellSize.subscribeForChange(
+        [&]()
+        {
+            auto provider = GetNavigationProvider();
+            if (provider)
+            {
+                ReCreateProvider();
+            }
+        });
 }
 std::shared_ptr<INavigationProvider> NavigationManager::GetNavigationProvider() const
 {
@@ -211,10 +221,15 @@ void NavigationManager::ReCreateProvider()
         return;
     }
 
+    if (navigationProvider)
+    {
+        navigationProvider->CleanUp();
+    }
+
     vec3 terrainScale = terrainObj->GetWorldTransform().GetScale();
     vec3 terrainPos   = terrainObj->GetWorldTransform().GetPosition();
 
-    float cellSize = 0.125f;  // 1.f;  // 0.3f;
+    float cellSize = EngineConf.gameplay.navigationGridCellSize;  // 0.125f;  // 1.f;  // 0.3f;
     int w          = static_cast<int>(terrainScale.x / cellSize);
     int h          = static_cast<int>(terrainScale.z / cellSize);
     vec3 origin    = terrainPos - (terrainScale * 0.5f);

@@ -103,6 +103,9 @@ extern const std::string CSTR_TERRAIN;
 extern const std::string CSTR_TERRAIN_RENDERER_TYPE;
 extern const std::string CSTR_TERRAIN_MESH_RESOLUTION_DIVIDER;
 extern const std::string CSTR_TERRAIN_MESH_PARTS_COUNT;
+// Gameplay
+extern const std::string CSTR_GAMEPLAY;
+extern const std::string CSTR_GAMEPLAY_NAVIGATION_CELLSIZE;
 // Other
 extern const std::string CSTR_ENABLE_BINARY_LOADING;
 extern const std::string CSTR_DEBUG_PARAMS;

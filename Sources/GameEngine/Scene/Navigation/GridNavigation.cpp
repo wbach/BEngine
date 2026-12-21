@@ -2114,4 +2114,10 @@ std::string GridNavigation::Dump(const std::vector<vec3>& path, std::optional<ve
     return GridDumpRenderer(currentNodes, GetWidth(), GetHeight(), GetOrigin(), GetCellSize()).Render(path, start, end, objects);
 }
 
+void GridNavigation::CleanUp()
+{
+    nodes.clear();
+    affectedIdxByObjects.clear();
+    searchWorkspaces.clear();
+}
 }  // namespace GameEngine

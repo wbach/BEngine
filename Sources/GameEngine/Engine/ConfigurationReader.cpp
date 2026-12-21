@@ -347,6 +347,11 @@ void Read(TreeNode* node, Params::Terrain& param)
 
 }  // namespace GameEngine
 
+void Read(TreeNode& node, Params::Gameplay& gameplay)
+{
+    SetParamIfExist(gameplay.navigationGridCellSize, node.attributes_, CSTR_GAMEPLAY_NAVIGATION_CELLSIZE);
+}
+
 void Read(TreeNode& node, Params::Renderer& renderer)
 {
     auto presetStr = node.getAttributeValue(CSTR_PRESET);
@@ -478,6 +483,8 @@ void ReadConfiguration(GlobalConfiguration& configuration, const std::filesystem
         Read(*xmlReader.Get(CSTR_WINDOW), configuration.window);
     if (xmlReader.Get(CSTR_SOUND))
         Read(*xmlReader.Get(CSTR_SOUND), configuration.sound);
+    if (xmlReader.Get(CSTR_GAMEPLAY))
+        Read(*xmlReader.Get(CSTR_GAMEPLAY), configuration.gameplay);
     if (xmlReader.Get(CSTR_RENDERER))
         Read(*xmlReader.Get(CSTR_RENDERER), configuration.renderer);
     if (xmlReader.Get(CSTR_DEBUG_PARAMS))

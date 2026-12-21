@@ -57,6 +57,8 @@ public:
     std::string Dump(const std::vector<vec3>& = {}, std::optional<vec3> = std::nullopt, std::optional<vec3> = std::nullopt,
                      const std::vector<std::pair<char, vec3>>& = {}) const override;
 
+    void CleanUp() override;
+
 private:
     std::vector<vec3> CalculatePathImpl(float, const vec3&, const vec3&, const IgnoredGameObjects& = {});
 

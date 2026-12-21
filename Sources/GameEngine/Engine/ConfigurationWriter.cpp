@@ -132,6 +132,11 @@ void Create(TreeNode& node, const Params::Renderer& param)
     Create(node.addChild(CSTR_TEXTURES), param.textures);
     Create(node.addChild(CSTR_PARTICLES), param.particles);
 }
+void Create(TreeNode& node, const Params::Gameplay& param)
+{
+    node.attributes_[CSTR_GAMEPLAY_NAVIGATION_CELLSIZE] = std::to_string(param.navigationGridCellSize);
+}
+
 void Create(TreeNode& node, const Params::Window& param)
 {
     node.attributes_[CSTR_WINDOW_NAME]       = param.name;
@@ -194,6 +199,7 @@ void WriteConfigurationToFile(const GlobalConfiguration& configuration, const st
     Create(config.addChild(CSTR_WINDOW), configuration.window);
     Create(config.addChild(CSTR_SOUND), configuration.sound);
     Create(config.addChild(CSTR_RENDERER), configuration.renderer);
+    Create(config.addChild(CSTR_GAMEPLAY), configuration.gameplay);
     Create(config.addChild(CSTR_DEBUG_PARAMS), configuration.debugParams);
     CreateBinary(config.addChild(CSTR_ENABLE_BINARY_LOADING), configuration.useBinaryLoading);
 

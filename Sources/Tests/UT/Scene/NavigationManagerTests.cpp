@@ -17,6 +17,7 @@ struct NavigationManagerTests : public EngineBasedTest
     void SetUp() override
     {
         EngineBasedTest::SetUp();
+        EngineConf.gameplay.navigationGridCellSize = 0.5f;
 
         PrepareTerrainObject();
         Update(Core::Time::Delta::zero());

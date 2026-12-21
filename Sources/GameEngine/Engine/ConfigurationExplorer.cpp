@@ -67,6 +67,11 @@ ConfigurationExplorer::ConfigurationExplorer()
              //{"SSAO resolution devider", EngineConf.renderer.ssao.resolutionDevider, ApplyPolicy::RestartRequired} TO DO
           }
         });
+    categories.push_back({"Gameplay",
+                          {
+                              {"NavGridSize", EngineConf.gameplay.navigationGridCellSize, ApplyPolicy::RestartNotNeeded}
+                          }
+                        });
     categories.push_back({"Sound",
                           {
                               {"Enabled", EngineConf.sound.isEnabled, ApplyPolicy::RestartNotNeeded},

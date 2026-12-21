@@ -103,6 +103,9 @@ const std::string CSTR_TERRAIN                         = "Terrain";
 const std::string CSTR_TERRAIN_RENDERER_TYPE           = "terrainRenderer";
 const std::string CSTR_TERRAIN_MESH_RESOLUTION_DIVIDER = "terrainRendererMeshResolutionDivider";
 const std::string CSTR_TERRAIN_MESH_PARTS_COUNT        = "partsCount";
+// Gameplay
+const std::string CSTR_GAMEPLAY                     = "gameplay";
+const std::string CSTR_GAMEPLAY_NAVIGATION_CELLSIZE = "navCellSize";
 // Other
 const std::string CSTR_ENABLE_BINARY_LOADING                = "EnableBinaryLoading";
 const std::string CSTR_DEBUG_PARAMS                         = "DebugParams";
