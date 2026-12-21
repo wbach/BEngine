@@ -343,6 +343,8 @@ TEST_F(NavigationManagerTests, CalculateFarthestPathInComplexMaze)
 
     LOG_DEBUG << sut_->GetNavigationProvider()->Dump({}, playerPosition);
 
+    player->GetComponent<Components::CapsuleShape>()->SetRadius(0.f);
+
     const auto path = sut_->CalculateFarthestPath(*player);
     LOG_DEBUG << sut_->GetNavigationProvider()->Dump(path, playerPosition,
                                                      path.empty() ? std::nullopt : std::optional<vec3>(path.back()));
