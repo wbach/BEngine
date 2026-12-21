@@ -42,8 +42,6 @@ void QuestState::handleEvent(const AI::Quests::Event& questEvent)
             AI::Quests::MoveState{*machineContext}, AI::Quests::WaitState{});
     }
 
-    //stateMachine->handle(questEvent);
-
     auto passEventToMachine = [&](const auto& event)
     {
         LOG_DEBUG << "[" << context.gameObject.GetName() << "] " << Utils::GetTypeName(event);

@@ -46,7 +46,7 @@ std::vector<vec3> NavigationManager::CalculatePath(const GameObject& gameObject,
     float agentRadius = 0.f;
     if (auto shape = gameObject.GetComponent<Components::CapsuleShape>())
     {
-        agentRadius = shape->GetRadius();
+        agentRadius = shape->GetRadius() * 1.1f;
     }
 
     LOG_DEBUG << "agentRadius : " << agentRadius;
@@ -59,7 +59,7 @@ std::vector<vec3> NavigationManager::CalculateFarthestPath(const GameObject& gam
     float agentRadius = 0.0f;
     if (auto shape = gameObject.GetComponent<Components::CapsuleShape>())
     {
-        agentRadius = shape->GetRadius();
+        agentRadius = shape->GetRadius() * 1.1f;
     }
 
     LOG_DEBUG << "agentRadius : " << agentRadius;

@@ -37,7 +37,7 @@ static void BM_CalculatePath_Simple(benchmark::State& state)
     for (auto _ : state)
     {
         // Oblicz sciezke
-        auto path = nav.CalculatePath(startPos, targetPos);
+        auto path = nav.CalculatePath(0.f, startPos, targetPos);
 
         benchmark::ClobberMemory();
     }
@@ -74,7 +74,7 @@ static void BM_CalculatePath_WithObstacles(benchmark::State& state)
 
     for (auto _ : state)
     {
-        auto path = nav.CalculatePath(startPos, targetPos);
+        auto path = nav.CalculatePath(0.f, startPos, targetPos);
         benchmark::ClobberMemory();
     }
 
@@ -99,7 +99,7 @@ static void BM_CalculatePath_LongPath(benchmark::State& state)
 
     for (auto _ : state)
     {
-        auto path = nav.CalculatePath(startPos, targetPos);
+        auto path = nav.CalculatePath(0.f, startPos, targetPos);
         benchmark::ClobberMemory();
     }
 
@@ -133,7 +133,7 @@ static void BM_CalculatePath_WithExclude(benchmark::State& state)
 
     for (auto _ : state)
     {
-        auto path = nav.CalculatePath(startPos, targetPos, excludeIds);
+        auto path = nav.CalculatePath(0.f, startPos, targetPos, excludeIds);
         benchmark::ClobberMemory();
     }
 
